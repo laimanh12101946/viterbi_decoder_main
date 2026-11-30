@@ -97,6 +97,48 @@ module tb_add_compare_select_unit;
                dut.pm00, dut.pm01, dut.pm10, dut.pm11);
     end
 
+    // Them 2 buoc de bao phu 2 nhanh false cua winner_01_11 / min_pm_01_11
+    // (can pm01 > pm11). Sau F3E2 pm = (4, 2, 4, 4), i_sof_d = 0.
+    // Buoc A: i_sof = 1, cap 01 (bm = 1, 0, 2, 1): dec = 0000 do force_zero = 1,
+    // pm sau canh len = (1, 6, 1, 4), pm01 = 6 > pm11 = 4.
+    @(negedge clk);
+    i_pair = 2'b01;
+    i_valid = 1'b1;
+    i_sof = 1'b1;
+    #1;
+    if ({o_dec_00, o_dec_01, o_dec_10, o_dec_11} !== 4'b0000) begin
+      errors = errors + 1;
+      $display("LOI ACSU buoc A: dec=%b mong doi=0000",
+               {o_dec_00, o_dec_01, o_dec_10, o_dec_11});
+    end
+    @(posedge clk);
+    #1;
+    // Buoc B: i_sof = 0, cap 01: dec = 0000 do force_zero = 1 (i_sof_d = 1),
+    // pm sau canh len = (2, 3, 2, 1); min_pm_00_10 = 2 > min_pm_01_11 = 1
+    // nen o_slt_node chon winner_01_11 = 11 (nhanh false, pm01 = 3 > pm11 = 1).
+    @(negedge clk);
+    i_pair = 2'b01;
+    i_valid = 1'b1;
+    i_sof = 1'b0;
+    #1;
+    if ({o_dec_00, o_dec_01, o_dec_10, o_dec_11} !== 4'b0000) begin
+      errors = errors + 1;
+      $display("LOI ACSU buoc B: dec=%b mong doi=0000",
+               {o_dec_00, o_dec_01, o_dec_10, o_dec_11});
+    end
+    @(posedge clk);
+    #1;
+    if (o_slt_node !== 2'b11) begin
+      errors = errors + 1;
+      $display("LOI ACSU buoc B: slt_node=%b, mong doi 11", o_slt_node);
+    end
+    if (dut.pm00 !== 5'd2 || dut.pm01 !== 5'd3 ||
+        dut.pm10 !== 5'd2 || dut.pm11 !== 5'd1) begin
+      errors = errors + 1;
+      $display("LOI ACSU buoc B: PM=%0d,%0d,%0d,%0d mong doi 2,3,2,1",
+               dut.pm00, dut.pm01, dut.pm10, dut.pm11);
+    end
+
     $display("tb_add_compare_select_unit F3E2: %0d loi", errors);
     if (errors == 0) $display("KET QUA: PASSED");
     else             $display("KET QUA: FAILED");

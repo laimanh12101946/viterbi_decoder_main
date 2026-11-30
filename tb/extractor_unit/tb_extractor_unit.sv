@@ -83,21 +83,26 @@ module tb_extractor_unit;
       $display("LOI extractor: busy khong ve 0 sau drain");
     end
 
+    // count = 13 vuot pham vi: voi RTL moi (else if (busy)) EU tro ve idle
+    // (busy = 0, count = 12) thay vi giu busy = 1 nhu RTL cu; dau ra van an toan.
     @(negedge clk);
     dut.busy = 1'b1;
     dut.count = 4'd13;
     @(posedge clk);
     #1;
-    if (dut.busy !== 1'b1 || o_valid !== 1'b0 || o_pair !== 2'b00) begin
+    if (dut.busy !== 1'b0 || dut.count !== 4'd12 ||
+        o_valid !== 1'b0 || o_pair !== 2'b00) begin
       errors = errors + 1;
-      $display("LOI extractor: count ngoai pham vi khong giu duoc trang thai an toan");
+      $display("LOI extractor: count ngoai pham vi khong ve trang thai idle an toan");
     end
 
+    // count = X: voi RTL moi (chon theo chi so) pair_sel noi bo ra X,
+    // nhung o_valid = 0 (busy = 0) nen o_pair van = 00, dau ra van an toan.
     @(negedge clk);
     dut.busy = 1'b0;
     dut.count = 4'bxxxx;
     #1;
-    if (dut.pair_sel !== 2'b00 || o_valid !== 1'b0 || o_pair !== 2'b00) begin
+    if (dut.pair_sel !== 2'bxx || o_valid !== 1'b0 || o_pair !== 2'b00) begin
       errors = errors + 1;
       $display("LOI extractor: count X khong ve gia tri an toan");
     end
